@@ -1,0 +1,5 @@
+/_build/
+/target/
+/.mooncakes/
+/node_modules/
+/interop/node_modules/
