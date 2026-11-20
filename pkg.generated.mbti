@@ -1,0 +1,48 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "local/moongraphcache"
+
+// Values
+pub fn prepare(String, variables? : Map[String, Json], operation_name? : String) -> Operation raise CacheError
+
+// Errors
+pub(all) suberror CacheError {
+  InvalidOperation(String)
+  InvalidData(String)
+  ClosedRequest
+  InvalidSnapshot(String)
+}
+
+// Types and methods
+pub struct Cache {
+  // private fields
+}
+pub fn Cache::begin(Self, Operation) -> Request
+pub fn Cache::new(key_fields? : Map[String, String]) -> Self
+pub fn Cache::read(Self, Operation) -> ReadResult
+pub fn Cache::restore(String) -> Self raise CacheError
+pub fn Cache::snapshot(Self) -> String
+pub fn Cache::watch(Self, Operation, (ReadResult) -> Unit) -> () -> Unit
+pub fn Cache::write(Self, Operation, Json) -> Unit raise CacheError
+
+pub struct Operation {
+  // private fields
+}
+
+pub(all) struct ReadResult {
+  data : Json
+  missing : Array[String]
+} derive(Eq)
+pub fn ReadResult::complete(Self) -> Bool
+pub fn ReadResult::equal(Self, Self) -> Bool
+pub fn ReadResult::not_equal(Self, Self) -> Bool
+
+pub struct Request {
+  // private fields
+}
+pub fn Request::optimistic(Self, Json) -> Unit raise CacheError
+pub fn Request::reject(Self) -> Unit raise CacheError
+pub fn Request::resolve(Self, Json) -> Unit raise CacheError
+
+// Type aliases
+
+// Traits

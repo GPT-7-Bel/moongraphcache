@@ -7,5 +7,7 @@ import {
 }
 
 readme = "README.md"
+
 license = "MIT"
+
 description = "A normalized GraphQL client cache with observable query results and reversible optimistic updates."
