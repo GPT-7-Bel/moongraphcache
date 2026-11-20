@@ -48,11 +48,20 @@ pub fn views(board : Board) -> String {
 }
 
 ///|
-fn success_data(envelope : String) -> Json? {
+fn response_data(envelope : String, allow_partial~ : Bool) -> Json? {
   let parsed = @json.parse(envelope) catch { _ => return None }
   guard parsed is Object(obj) else { return None }
-  if obj.contains("errors") {
-    return None
+  if obj.get("errors") is Some(errors) {
+    guard allow_partial &&
+      errors is Array(items) &&
+      !items.is_empty() &&
+      items
+      .iter()
+      .all(fn(error) {
+        error is Object(fields) && fields.get("message") is Some(String(_))
+      }) else {
+      return None
+    }
   }
   match obj.get("data") {
     Some(Object(_) as data) => Some(data)
@@ -66,7 +75,9 @@ fn load_result(
   operation : @cache.Operation,
   envelope : String,
 ) -> Bool {
-  guard success_data(envelope) is Some(data) else { return false }
+  guard response_data(envelope, allow_partial=true) is Some(data) else {
+    return false
+  }
   board.cache.write(operation, data) catch {
     _ => return false
   }
@@ -100,7 +111,7 @@ pub fn edit_title(board : Board, title : String) -> @cache.Request {
 ///|
 /// This application rolls a mutation back on any GraphQL or transport error.
 pub fn settle_edit(request : @cache.Request, envelope : String) -> Bool {
-  if success_data(envelope) is Some(data) {
+  if response_data(envelope, allow_partial=false) is Some(data) {
     try request.resolve(data) catch {
       _ => ()
     } noraise {

@@ -10,9 +10,16 @@ const schema = buildSchema(
   "type Mutation { rename(id: ID!, title: String!): Task! }"
 );
 const task = { id: "7", title: "Draft", note: "Check the drawings" };
+let noteAvailable = true;
 const resolvers = {
   tasks: () => [task],
-  task: ({ id }) => id === task.id ? task : null,
+  task: ({ id }) => id === task.id ? {
+    ...task,
+    note() {
+      if (!noteAvailable) throw new Error("Note service unavailable");
+      return task.note;
+    }
+  } : null,
   rename: ({ id, title }) => {
     if (id !== task.id || !title.trim()) throw new Error("Invalid edit");
     task.title = title.trim();
@@ -59,7 +66,7 @@ async function run() {
     const update = (cache, entity) => cache.writeFragment({
       id: cache.identify(entity), fragment, data: entity
     });
-    const check = (stage, expected) => {
+    const check = (stage, expected, expectedNote = "Check the drawings") => {
       const actual = JSON.parse(board.views(client));
       const oracle = {
         list: reference.readQuery({ query: list, optimistic: true }),
@@ -68,7 +75,7 @@ async function run() {
       assert.deepEqual(actual, JSON.parse(JSON.stringify(oracle)));
       assert.equal(actual.list.tasks[0].title, expected);
       assert.equal(actual.detail.task.title, expected);
-      assert.equal(actual.detail.task.note, "Check the drawings");
+      assert.equal(actual.detail.task.note, expectedNote);
       console.log(stage + " | list=" + JSON.stringify(expected) + " detail=" + JSON.stringify(expected));
     };
     const listResult = await send(board.list_document());
@@ -106,6 +113,30 @@ async function run() {
     client = board.restore_board(saved);
     reference = new InMemoryCache().restore(reference.extract(false));
     check("Restored offline from confirmed data", "Reviewed");
+
+    noteAvailable = false;
+    const partial = await send(board.detail_document());
+    assert.deepEqual(partial.errors[0].path, ["task", "note"]);
+    assert.equal(board.load_detail(client, JSON.stringify(partial)), true);
+    reference.writeQuery({ query: detail, data: partial.data });
+    check("Field error preserves usable query data", "Reviewed", null);
+    const before = board.views(client);
+    const invalid = await send("{ unknownField }");
+    assert.equal(board.load_detail(client, JSON.stringify(invalid)), false);
+    assert.equal(board.views(client), before);
+    assert.equal(board.load_detail(client, JSON.stringify({ ...partial, errors: "malformed" })), false);
+    const nextEdit = board.edit_title(client, "Tentative");
+    assert.equal(board.settle_edit(nextEdit, JSON.stringify({
+      errors: [{ message: "Edit rejected" }],
+      data: { rename: { __typename: "Task", id: "7", title: "Tentative" } }
+    })), false);
+    assert.equal(board.views(client), before);
+
+    noteAvailable = true;
+    const retry = await send(board.detail_document());
+    assert.equal(board.load_detail(client, JSON.stringify(retry)), true);
+    reference.writeQuery({ query: detail, data: retry.data });
+    check("Retried query restores the note", "Reviewed");
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
