@@ -1,5 +1,5 @@
 import {
-  "local/moongraphcache" @cache,
+  "GPT-7-Bel/moongraphcache" @cache,
   "moonbitlang/core/json",
 }
 

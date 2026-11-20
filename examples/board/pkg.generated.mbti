@@ -1,8 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "local/moongraphcache/examples/board"
+package "GPT-7-Bel/moongraphcache/examples/board"
 
 import {
-  "local/moongraphcache",
+  "GPT-7-Bel/moongraphcache",
 }
 
 // Values

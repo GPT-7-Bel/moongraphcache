@@ -18,7 +18,17 @@ npm test --prefix interop
 
 ## 库用法
 
-当前开发模块名为 `local/moongraphcache`。下面的调用取自公开接口，示例中导入模块时使用别名 `@cache`。
+在应用的模块根目录安装发布版本。
+
+```sh
+moon add GPT-7-Bel/moongraphcache@0.1.0
+```
+
+在调用方的 `moon.pkg` 中导入缓存库。
+
+```moonbit
+import { "GPT-7-Bel/moongraphcache" @cache }
+```
 
 ```moonbit
 let cache = @cache.Cache::new()

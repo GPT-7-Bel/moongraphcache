@@ -1,4 +1,4 @@
-name = "local/moongraphcache"
+name = "GPT-7-Bel/moongraphcache"
 
 version = "0.1.0"
 

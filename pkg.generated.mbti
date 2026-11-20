@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "local/moongraphcache"
+package "GPT-7-Bel/moongraphcache"
 
 // Values
 pub fn prepare(String, variables? : Map[String, Json], operation_name? : String) -> Operation raise CacheError
