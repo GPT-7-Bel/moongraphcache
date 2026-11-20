@@ -16,6 +16,10 @@ npm test --prefix interop
 
 [看板应用](examples/board/board.mbt) 用 MoonBit 处理订阅、提交、回滚和恢复。[互操作测试](interop/board.cjs) 用 Node 提供 HTTP 传输、graphql-js 服务和独立的 Apollo 缓存。
 
+## 工单详情乱序返回
+
+运行 `moon run examples/workorders`。示例固定了操作顺序，使乱序响应可以在本地稳定复现。工单进入 `assigned` 后，早先发出的详情请求携带旧状态 `open` 返回。页面保留 `assigned`，并从这次响应补上备注。随后一次关闭操作遭拒，页面从 `closed` 回到 `assigned`。程序会校验每一步的字段值。
+
 ## 库用法
 
 在应用的模块根目录安装发布版本。
