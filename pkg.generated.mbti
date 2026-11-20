@@ -19,6 +19,7 @@ pub struct Cache {
 pub fn Cache::begin(Self, Operation) -> Request
 pub fn Cache::new(key_fields? : Map[String, String]) -> Self
 pub fn Cache::read(Self, Operation) -> ReadResult
+pub fn Cache::read_confirmed(Self, Operation) -> ReadResult
 pub fn Cache::restore(String) -> Self raise CacheError
 pub fn Cache::snapshot(Self) -> String
 pub fn Cache::watch(Self, Operation, (ReadResult) -> Unit) -> () -> Unit

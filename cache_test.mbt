@@ -265,3 +265,26 @@ test "restore rejects unknown versions, duplicate fields and dangling references
     )
   }
 }
+
+///|
+test "confirmed projections ignore speculative values and preserve missing paths" {
+  let cache = @moongraphcache.Cache::new()
+  let list = task_list()
+  let pending = cache.begin(list)
+  pending.optimistic({
+    "tasks": [{ "__typename": "Task", "id": "7", "title": "local" }],
+  })
+  assert_true(cache.read(list).complete())
+  assert_eq(cache.read_confirmed(list).missing, ["/tasks"])
+  seed(cache, list)
+  let edit = cache.begin(set_title())
+  edit.optimistic(renamed("editing"))
+  let confirmed = cache.read_confirmed(list)
+  assert_true(
+    confirmed == @moongraphcache.Cache::restore(cache.snapshot()).read(list),
+  )
+  assert_true(confirmed != cache.read(list))
+  edit.resolve(renamed("accepted"))
+  pending.reject()
+  assert_true(cache.read_confirmed(list) == cache.read(list))
+}

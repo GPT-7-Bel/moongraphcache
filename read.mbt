@@ -20,54 +20,51 @@ pub fn ReadResult::complete(self : ReadResult) -> Bool {
 
 ///|
 pub fn Cache::read(self : Cache, operation : Operation) -> ReadResult {
-  self.project(operation, Map([]))
+  project(operation, slot => self.lookup(slot))
 }
 
 ///|
-fn Cache::project(
-  self : Cache,
-  operation : Operation,
-  dependencies : Map[Slot, Bool],
-) -> ReadResult {
+/// Read the server-confirmed fields even while edits are visible to watchers.
+pub fn Cache::read_confirmed(self : Cache, operation : Operation) -> ReadResult {
+  project(operation, slot => self.base.get(slot).map(entry => entry.value))
+}
+
+///|
+fn project(operation : Operation, lookup : (Slot) -> Cell?) -> ReadResult {
   let missing : Array[String] = []
-  let data = self.project_fields(
+  let data = project_fields(
     operation.selections,
     Link(operation.root),
     "",
     missing,
-    dependencies,
+    lookup,
   )
   { data, missing, }
 }
 
 ///|
-fn Cache::project_fields(
-  self : Cache,
+fn project_fields(
   plan : Array[Field],
   object : Cell,
   path : String,
   missing : Array[String],
-  dependencies : Map[Slot, Bool],
+  lookup : (Slot) -> Cell?,
 ) -> Json {
   let output : Map[String, Json] = Map([])
   for field in plan {
     let next = path + "/" + field.response_key
     let cell = match object {
-      Link(record) => {
-        let slot = { record, field: field.storage_key, }
-        dependencies[slot] = true
-        self.lookup(slot)
-      }
+      Link(record) => lookup({ record, field: field.storage_key, })
       Embedded(fields) => fields.get(field.storage_key)
       _ => None
     }
     if cell is Some(value) {
-      output[field.response_key] = self.project_value(
+      output[field.response_key] = project_value(
         field.children,
         value,
         next,
         missing,
-        dependencies,
+        lookup,
       )
     } else {
       missing.push(next)
@@ -77,13 +74,12 @@ fn Cache::project_fields(
 }
 
 ///|
-fn Cache::project_value(
-  self : Cache,
+fn project_value(
   children : Array[Field]?,
   cell : Cell,
   path : String,
   missing : Array[String],
-  dependencies : Map[Slot, Bool],
+  lookup : (Slot) -> Cell?,
 ) -> Json {
   match cell {
     Scalar(value) => copy_json(value)
@@ -91,12 +87,12 @@ fn Cache::project_value(
       let result : Array[Json] = []
       for i, item in items {
         result.push(
-          self.project_value(
+          project_value(
             children,
             item,
             path + "/" + i.to_string(),
             missing,
-            dependencies,
+            lookup,
           ),
         )
       }
@@ -104,8 +100,7 @@ fn Cache::project_value(
     }
     Link(_) | Embedded(_) =>
       match children {
-        Some(plan) =>
-          self.project_fields(plan, cell, path, missing, dependencies)
+        Some(plan) => project_fields(plan, cell, path, missing, lookup)
         None => {
           missing.push(path)
           Json::null()
@@ -123,6 +118,18 @@ priv struct Observer {
 }
 
 ///|
+fn Cache::observe_projection(
+  self : Cache,
+  operation : Operation,
+  dependencies : Map[Slot, Bool],
+) -> ReadResult {
+  project(operation, fn(slot) {
+    dependencies[slot] = true
+    self.lookup(slot)
+  })
+}
+
+///|
 /// Delivers the initial result immediately, then visible changes. Call the
 /// returned function to unsubscribe. A callback may write to the same cache.
 pub fn Cache::watch(
@@ -133,7 +140,7 @@ pub fn Cache::watch(
   self.next_watch += 1L
   let id = self.next_watch
   let deps : Map[Slot, Bool] = Map([])
-  let last = self.project(operation, deps)
+  let last = self.observe_projection(operation, deps)
   self.watchers[id] = { operation, callback, last, dependencies: deps, }
   callback(last.detached())
   fn() { self.watchers.remove(id) }
@@ -163,7 +170,7 @@ fn Cache::notify(self : Cache, dirty : Map[Slot, Bool]) -> Unit {
         continue
       }
       let deps : Map[Slot, Bool] = Map([])
-      let result = self.project(view.operation, deps)
+      let result = self.observe_projection(view.operation, deps)
       view.dependencies = deps
       if result != view.last {
         view.last = result
