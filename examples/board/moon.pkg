@@ -1,0 +1,25 @@
+import {
+  "local/moongraphcache" @cache,
+  "moonbitlang/core/json",
+}
+
+options(
+  link: {
+    "js": {
+      "format": "cjs",
+      "exports": [
+        "list_document",
+        "detail_document",
+        "rename_document",
+        "open_board",
+        "load_list",
+        "load_detail",
+        "edit_title",
+        "settle_edit",
+        "views",
+        "save_board",
+        "restore_board",
+      ],
+    },
+  },
+)

@@ -1,9 +1,58 @@
 # MoonGraphCache
 
-MoonGraphCache is a MoonBit client library for applications that display the
-same GraphQL entities in multiple views. The first use case is a task board
-where a mutation must update both the list and the detail view, and a rejected
-edit must restore the previous value.
+MoonGraphCache 是一个用 MoonBit 编写的 GraphQL 客户端缓存库。任务列表和详情页各自查询同一条任务时，两份响应按对象类型和 ID 汇合。改标题只需写入一次，两个视图就能同时收到更新。服务器拒绝一次编辑时，缓存可以撤销这次编辑并保留其他请求的结果。
 
-The module uses the development name `local/moongraphcache`. See
-[the distribution notes](SOURCES.md) for its dependency and sample provenance.
+## 运行任务看板示例
+
+需要 MoonBit、Node.js 22 或以上版本和 npm。在仓库根目录运行以下命令。
+
+```sh
+moon build --release --target js examples/board
+npm ci --prefix interop --ignore-scripts
+npm test --prefix interop
+```
+
+示例会在本机随机端口启动 GraphQL 服务。任务由 `Draft` 改为带前后空格的 `Reviewed` 时，两个视图会先显示输入值，再显示服务器修正后的标题。随后提交空白标题，服务端拒绝，两个视图一起恢复为 `Reviewed`。最后在一次编辑尚未确认时保存并重新打开看板，恢复的是已确认标题。每一步都会对照 Apollo Client 的结果，并检查详情中的备注仍然存在。
+
+[看板应用](examples/board/board.mbt) 用 MoonBit 处理订阅、提交、回滚和恢复。[互操作测试](interop/board.cjs) 用 Node 提供 HTTP 传输、graphql-js 服务和独立的 Apollo 缓存。
+
+## 库用法
+
+当前开发模块名为 `local/moongraphcache`。下面的调用取自公开接口，示例中导入模块时使用别名 `@cache`。
+
+```moonbit
+let cache = @cache.Cache::new()
+let list = @cache.prepare("{ tasks { __typename id title } }")
+cache.write(list, {
+  "tasks": [{ "__typename": "Task", "id": "7", "title": "Draft" }],
+})
+let stop = cache.watch(list, view => println(view.data.stringify()))
+let mutation = @cache.prepare("mutation { rename { __typename id title } }")
+let request = cache.begin(mutation)
+request.optimistic({
+  "rename": { "__typename": "Task", "id": "7", "title": "Reviewed" },
+})
+request.reject()
+stop()
+```
+
+- 在发出网络请求时调用 `begin`。服务器返回后，将 GraphQL 响应的 `data` 对象交给 `resolve`。每个字段按本机请求发起顺序处理，先发起的响应迟到时仍可补全其他请求尚未写过的字段。
+- `read` 返回数据和缺失字段的路径，例如 `/tasks/0/note`。服务器明确返回的 `null` 属于已有数据。业务层决定如何处理含 `errors` 的部分响应。
+- `watch` 立即交付当前结果，随后在所读数据变化时通知。调用返回的函数可取消订阅。
+- `snapshot` 将已确认的值写成字符串，`Cache::restore` 可在新会话中恢复。宿主负责保存字符串、按用户隔离存储和联网后的刷新。
+
+## 当前支持范围
+
+支持查询和变更、嵌套列表、字段别名、带参数字段、操作名、变量和默认值，以及字段上的 `@skip` 与 `@include`。使用符合服务端 schema 的文档。选取 `__typename` 和标识字段即可让对象跨查询共享。默认标识字段是 `id`，也可按类型指定。匿名或缺少标识的对象嵌在父字段中，写入时整体替换。
+
+当前对片段选择、subscription 操作和其他指令返回显式错误。分页合并、离线写入重试与跨设备冲突处理属于后续范围。
+
+## 验证
+
+```sh
+moon test --target wasm-gc --deny-warn
+moon test --target js --deny-warn
+moon test --target native --deny-warn
+```
+
+核心测试覆盖乱序响应、并发编辑的确认和回滚、重复关闭请求、缺失值、回调中再次写入、损坏快照和写入中途出错时的原子性。依赖、测试工具和样本的来源见 [SOURCES.md](SOURCES.md)。

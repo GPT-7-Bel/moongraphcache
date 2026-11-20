@@ -1,0 +1,40 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "local/moongraphcache/examples/board"
+
+import {
+  "local/moongraphcache",
+}
+
+// Values
+pub fn detail_document() -> String
+
+pub fn edit_title(Board, String) -> @moongraphcache.Request
+
+pub fn list_document() -> String
+
+pub fn load_detail(Board, String) -> Bool
+
+pub fn load_list(Board, String) -> Bool
+
+pub fn open_board() -> Board
+
+pub fn rename_document() -> String
+
+pub fn restore_board(String) -> Board
+
+pub fn save_board(Board) -> String
+
+pub fn settle_edit(@moongraphcache.Request, String) -> Bool
+
+pub fn views(Board) -> String
+
+// Errors
+
+// Types and methods
+pub struct Board {
+  // private fields
+}
+
+// Type aliases
+
+// Traits

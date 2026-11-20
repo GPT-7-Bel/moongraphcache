@@ -8,6 +8,8 @@ import {
 
 readme = "README.md"
 
+repository = "https://github.com/GPT-7-Bel/moongraphcache"
+
 license = "MIT"
 
 description = "A normalized GraphQL client cache with observable query results and reversible optimistic updates."
