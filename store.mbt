@@ -2,7 +2,18 @@
 priv struct Slot {
   record : String
   field : String
-} derive(Eq, Hash)
+}
+
+///|
+impl Eq for Slot with fn equal(a, b) {
+  a.record == b.record && a.field == b.field
+}
+
+///|
+impl Hash for Slot with fn hash_combine(self, hasher) {
+  hasher.combine_string(self.record)
+  hasher.combine_string(self.field)
+}
 
 ///|
 priv enum Cell {

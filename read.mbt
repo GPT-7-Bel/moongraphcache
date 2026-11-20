@@ -3,7 +3,12 @@
 pub(all) struct ReadResult {
   data : Json
   missing : Array[String]
-} derive(Eq)
+}
+
+///|
+pub impl Eq for ReadResult with fn equal(a, b) {
+  a.data == b.data && a.missing == b.missing
+}
 
 ///|
 pub extend ReadResult with Eq::{equal, not_equal}

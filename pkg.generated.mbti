@@ -31,10 +31,11 @@ pub struct Operation {
 pub(all) struct ReadResult {
   data : Json
   missing : Array[String]
-} derive(Eq)
+}
 pub fn ReadResult::complete(Self) -> Bool
 pub fn ReadResult::equal(Self, Self) -> Bool
 pub fn ReadResult::not_equal(Self, Self) -> Bool
+pub impl Eq for ReadResult
 
 pub struct Request {
   // private fields
