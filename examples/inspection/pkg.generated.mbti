@@ -1,0 +1,15 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "GPT-7-Bel/moongraphcache/examples/inspection"
+
+// Values
+pub fn finish_shift() -> String
+
+pub fn read_offline(String) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

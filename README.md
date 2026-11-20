@@ -20,6 +20,17 @@ npm test --prefix interop
 
 运行 `moon run examples/workorders`。示例固定了操作顺序，使乱序响应可以在本地稳定复现。工单进入 `assigned` 后，早先发出的详情请求携带旧状态 `open` 返回。页面保留 `assigned`，并从这次响应补上备注。随后一次关闭操作遭拒，页面从 `closed` 回到 `assigned`。程序会校验每一步的字段值。
 
+## 巡检应用离线重开
+
+在仓库根目录运行以下两条命令。示例只用 Node.js 的内置模块读写磁盘。
+
+```sh
+moon build --release --target js examples/inspection
+node examples/inspection/session.cjs
+```
+
+第一个进程在审核仍待确认时将快照写入临时文件并退出。第二个进程从文件恢复 B-12 站点，校验读数为 24，状态为已确认的 `recorded`。要手动分开两次运行，可给脚本传入 `save shift.json`，再传入 `open shift.json`。
+
 ## 库用法
 
 在应用的模块根目录安装发布版本。

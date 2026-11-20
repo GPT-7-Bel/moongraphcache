@@ -1,0 +1,9 @@
+import {
+  "GPT-7-Bel/moongraphcache" @cache,
+}
+
+options(
+  link: {
+    "js": { "format": "cjs", "exports": [ "finish_shift", "read_offline" ] },
+  },
+)
