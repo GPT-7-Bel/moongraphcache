@@ -30,7 +30,7 @@ pub fn prepare(
   schema? : FragmentSchema,
 ) -> Operation raise CacheError {
   let doc = @parser.parse(document) catch {
-    err => raise InvalidOperation(err.to_string())
+    err => raise InvalidOperation(Show::to_string(err))
   }
   let ops = doc.operations()
   let candidates = match operation_name {

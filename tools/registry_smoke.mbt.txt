@@ -1,0 +1,31 @@
+///|
+test "published entity cards share edits and restore confirmed state" {
+  let cache = @cache.Cache::new()
+  let query = @cache.prepare("{ desk { __typename id title } }")
+  let confirmed : Json = {
+    "desk": { "__typename": "Desk", "id": "7", "title": "Stored" },
+  }
+  cache.write(query, confirmed)
+  let fragment = @cache.prepare_fragment(
+    "fragment DeskCard on Desk { label: title }",
+    "DeskCard",
+  )
+  let card = fn(store : @cache.Cache) {
+    store.read_fragment(fragment, type_name="Desk", id="7").unwrap().data
+  }
+  assert_eq(card(cache), { "label": "Stored" })
+  assert_true(cache.read_fragment(fragment, type_name="User", id="7") is None)
+  let request = cache.begin(
+    @cache.prepare("mutation { rename { __typename id title } }"),
+  )
+  request.optimistic({
+    "rename": { "__typename": "Desk", "id": "7", "title": "Pending" },
+  })
+  assert_eq(card(cache), { "label": "Pending" })
+  assert_eq(cache.read_confirmed(query).data, confirmed)
+  let offline = @cache.Cache::restore(cache.snapshot())
+  assert_eq(card(offline), { "label": "Stored" })
+  request.reject()
+  assert_eq(cache.read(query).data, confirmed)
+  assert_eq(card(cache), card(offline))
+}

@@ -38,7 +38,7 @@ node examples/inspection/session.cjs
 在应用的模块根目录安装发布版本。
 
 ```sh
-moon add GPT-7-Bel/moongraphcache@0.1.0
+moon add GPT-7-Bel/moongraphcache@0.2.0
 ```
 
 在调用方的 `moon.pkg` 中导入缓存库。
@@ -65,7 +65,7 @@ stop()
 
 - 在发出网络请求时调用 `begin`。服务器返回后，将 GraphQL 响应的 `data` 对象交给 `resolve`。每个字段按本机请求发起顺序处理，先发起的响应迟到时仍可补全其他请求尚未写过的字段。
 - `read` 返回数据和缺失字段的路径，例如 `/tasks/0/note`。服务器明确返回的 `null` 属于已有数据。业务层决定如何处理含 `errors` 的部分响应。
-- 仓库主分支新增 `read_confirmed`。编辑表单可以用它读取服务器已确认的字段，与 `read` 返回的当前编辑值并排显示。
+- 从 0.2.0 起，编辑表单可以用 `read_confirmed` 读取服务器已确认的字段，与 `read` 返回的当前编辑值并排显示。
 - `watch` 立即交付当前结果，随后在所读数据变化时通知。调用返回的函数可取消订阅。
 - `snapshot` 将已确认的值写成字符串，`Cache::restore` 可在新会话中恢复。宿主负责保存字符串、按用户隔离存储和联网后的刷新。
 
@@ -73,7 +73,7 @@ stop()
 
 支持查询和变更、嵌套列表、字段别名、带参数字段、操作名、变量和默认值，以及字段上的 `@skip` 与 `@include`。使用符合服务端 schema 的文档。选取 `__typename` 和标识字段即可让对象跨查询共享。默认标识字段是 `id`，也可按类型指定。匿名或缺少标识的对象嵌在父字段中，写入时整体替换。
 
-仓库主分支支持命名片段、内联片段和展开位置的 `@skip`、`@include`。此功能在 0.1.0 发布后加入。subscription 操作、分页合并与离线写入重试仍属后续范围。
+0.2.0 支持命名片段、内联片段和展开位置的 `@skip`、`@include`。subscription 操作、分页合并与离线写入重试仍属后续范围。
 
 ## 共用字段与按类型查询
 
@@ -99,11 +99,14 @@ node interop/search.cjs
 ## 验证
 
 ```sh
-moon test --target wasm-gc --deny-warn
-moon test --target js --deny-warn
-moon test --target native --deny-warn
+moon check --target all
+moon build --target all
+moon test --target all
+moon doc
 ```
 
 核心测试覆盖乱序响应、并发编辑的确认和回滚、重复关闭请求、缺失值、回调中再次写入、损坏快照和写入中途出错时的原子性。依赖、测试工具和样本的来源见 [SOURCES.md](SOURCES.md)。
 
 工单并发测试让三个请求分别修改状态、状态与负责人、负责人，遍历 6 种返回顺序和 8 种确认或拒绝组合。每次响应后分别比较界面可见值和服务器已确认值。
+
+[GitHub Actions](https://github.com/GPT-7-Bel/moongraphcache/actions/workflows/ci.yml) 在 Linux 上固定使用 MoonBit `1.0.0-rc1+3c0520448` 和 Node.js 22，同时运行以上命令和四个应用示例。要独立验证本版 Mooncakes 包，在项目根目录运行 `python tools/verify_registry.py`。脚本新建临时消费者，安装确切版本，核对依赖来源，再验证片段读取、编辑回滚和离线恢复。需要 Python 3、MoonBit 和 Node.js。

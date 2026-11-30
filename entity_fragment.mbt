@@ -16,7 +16,7 @@ pub fn prepare_fragment(
   variables~ : Map[String, Json] = Map([]),
 ) -> EntityFragment raise CacheError {
   let doc = @parser.parse(document) catch {
-    err => raise InvalidOperation(err.to_string())
+    err => raise InvalidOperation(Show::to_string(err))
   }
   for definition in doc.definitions {
     guard definition is Fragment(_) else {
