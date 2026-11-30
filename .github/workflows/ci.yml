@@ -55,5 +55,5 @@ jobs:
           node examples/inspection/session.cjs
           moon run --target native examples/workorders
       - name: Verify the published package from an independent consumer
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         run: python3 tools/verify_registry.py --target all
