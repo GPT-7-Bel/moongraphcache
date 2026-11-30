@@ -73,7 +73,28 @@ stop()
 
 支持查询和变更、嵌套列表、字段别名、带参数字段、操作名、变量和默认值，以及字段上的 `@skip` 与 `@include`。使用符合服务端 schema 的文档。选取 `__typename` 和标识字段即可让对象跨查询共享。默认标识字段是 `id`，也可按类型指定。匿名或缺少标识的对象嵌在父字段中，写入时整体替换。
 
-当前对片段选择、subscription 操作和其他指令返回显式错误。分页合并、离线写入重试与跨设备冲突处理属于后续范围。
+仓库主分支支持命名片段、内联片段和展开位置的 `@skip`、`@include`。此功能在 0.1.0 发布后加入。subscription 操作、分页合并与离线写入重试仍属后续范围。
+
+## 共用字段与按类型查询
+
+看板把列表和详情所需的公共字段定义为 `fragment TaskCard on Task { id title }`。这两个查询都选取 `__typename ...TaskCard`，详情另选 `note`。读写多态结果时，在有类型条件的对象上显式选择 `__typename`，可使用别名；缓存据此判断哪些字段属于当前类型。
+
+如果文档含有接口、联合类型或自定义根类型，把 `FragmentSchema::introspection_query()` 发送给服务端，将响应的 `data` 对象传给 `FragmentSchema::from_introspection`，再通过 `prepare(document, schema~)` 绑定查询。不能使用内省的应用也可用 `FragmentSchema::new` 配置根类型名以及抽象类型对应的具体类型。
+
+搜索页加载多个类型后，可直接按实体键读取详情卡片，省去重放列表查询。对象不存在或类型不匹配时返回 `None`；对象存在但字段缺失时，结果的 `missing` 给出相对路径。
+
+```moonbit
+let card = @cache.prepare_fragment("fragment PersonCard on Person { id name }", "PersonCard")
+let person = cache.read_fragment(card, type_name="Person", id="7")
+```
+
+运行以下示例可以从 graphql-js 获取真实的 schema 内省和查询结果。搜索结果包含 ID 同为 7 的任务和人员。改名只更新人员标签，恢复快照后仍能区分两者；结果会与 Apollo Client 比对。
+
+```sh
+moon build --release --target js examples/search
+npm ci --prefix interop --ignore-scripts
+node interop/search.cjs
+```
 
 ## 验证
 

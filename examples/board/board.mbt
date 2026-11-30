@@ -1,12 +1,18 @@
 ///|
 /// Documents used by both the client and its HTTP transport.
+fn card_fragment() -> String {
+  "fragment TaskCard on Task { id title }"
+}
+
+///|
 pub fn list_document() -> String {
-  "query Tasks { tasks { __typename id title } }"
+  "query Tasks { tasks { __typename ...TaskCard } } " + card_fragment()
 }
 
 ///|
 pub fn detail_document() -> String {
-  "query Detail { task(id: \"7\") { __typename id title note } }"
+  "query Detail { task(id: \"7\") { __typename ...TaskCard note } } " +
+  card_fragment()
 }
 
 ///|

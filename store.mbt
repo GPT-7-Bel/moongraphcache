@@ -163,7 +163,13 @@ fn Cache::stage(
     raise InvalidData("response data must be an object")
   }
   let patch : Map[Slot, Cell] = Map([])
-  let fields = self.encode_fields(operation.selections, obj, patch, "")
+  let fields = self.encode_fields(
+    operation.selections,
+    obj,
+    patch,
+    "",
+    root_type=operation.root_type,
+  )
   for key, value in fields {
     patch[{ record: operation.root, field: key, }] = value
   }
@@ -173,13 +179,25 @@ fn Cache::stage(
 ///|
 fn Cache::encode_fields(
   self : Cache,
-  plan : Array[Field],
+  plan : SelectionPlan,
   object : Map[String, Json],
   patch : Map[Slot, Cell],
   path : String,
+  root_type? : String,
 ) -> Map[String, Cell] raise CacheError {
   let fields : Map[String, Cell] = Map([])
-  for field in plan {
+  let kind = if plan.by_type.is_empty() {
+    None
+  } else {
+    match plan.response_type(object) {
+      Some(name) => Some(name)
+      None => root_type
+    }
+  }
+  guard plan.by_type.is_empty() || kind is Some(_) else {
+    raise InvalidData(path + " requires __typename for fragment matching")
+  }
+  for field in plan.fields(kind) {
     if object.get(field.response_key) is Some(value) {
       fields[field.storage_key] = self.encode(
         field.children,
@@ -195,7 +213,7 @@ fn Cache::encode_fields(
 ///|
 fn Cache::encode(
   self : Cache,
-  children : Array[Field]?,
+  children : SelectionPlan?,
   input : Json,
   patch : Map[Slot, Cell],
   path : String,
@@ -227,7 +245,7 @@ fn Cache::encode(
           n.to_int().to_double() == n => n.to_int().to_string()
         _ => return Embedded(fields)
       }
-      let record = Json::array([Json(kind), Json(id)]).stringify()
+      let record = entity_record(kind, id)
       for key, value in fields {
         patch[{ record, field: key, }] = value
       }

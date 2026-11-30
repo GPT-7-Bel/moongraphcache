@@ -38,26 +38,32 @@ fn project(operation : Operation, lookup : (Slot) -> Cell?) -> ReadResult {
     "",
     missing,
     lookup,
+    root_type=operation.root_type,
   )
   { data, missing, }
 }
 
 ///|
 fn project_fields(
-  plan : Array[Field],
+  plan : SelectionPlan,
   object : Cell,
   path : String,
   missing : Array[String],
   lookup : (Slot) -> Cell?,
+  root_type? : String,
 ) -> Json {
   let output : Map[String, Json] = Map([])
-  for field in plan {
-    let next = path + "/" + field.response_key
-    let cell = match object {
-      Link(record) => lookup({ record, field: field.storage_key, })
-      Embedded(fields) => fields.get(field.storage_key)
-      _ => None
+  let kind = if plan.by_type.is_empty() {
+    None
+  } else {
+    match read_slot(object, "__typename", lookup) {
+      Some(Scalar(String(name))) => Some(name)
+      _ => root_type
     }
+  }
+  for field in plan.fields(kind) {
+    let next = path + "/" + field.response_key
+    let cell = read_slot(object, field.storage_key, lookup)
     if cell is Some(value) {
       output[field.response_key] = project_value(
         field.children,
@@ -70,12 +76,30 @@ fn project_fields(
       missing.push(next)
     }
   }
+  if !plan.by_type.is_empty() && kind is None {
+    let key = plan.common.iter().find_first(f => f.storage_key == "__typename")
+    let discriminator = path +
+      "/" +
+      key.map(f => f.response_key).unwrap_or("__typename")
+    if !missing.contains(discriminator) {
+      missing.push(discriminator)
+    }
+  }
   Json::object(output)
 }
 
 ///|
+fn read_slot(object : Cell, key : String, lookup : (Slot) -> Cell?) -> Cell? {
+  match object {
+    Link(record) => lookup({ record, field: key, })
+    Embedded(fields) => fields.get(key)
+    _ => None
+  }
+}
+
+///|
 fn project_value(
-  children : Array[Field]?,
+  children : SelectionPlan?,
   cell : Cell,
   path : String,
   missing : Array[String],

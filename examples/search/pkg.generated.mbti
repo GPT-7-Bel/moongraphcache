@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "GPT-7-Bel/moongraphcache/examples/search"
+
+// Values
+pub fn rename_query() -> String
+
+pub fn schema_query() -> String
+
+pub fn search_query() -> String
+
+pub fn update_search_results(String, String, String) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

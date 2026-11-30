@@ -219,9 +219,7 @@ test "operation selection, skipped fields, argument omission and explicit null" 
     is InvalidOperation(_),
   )
   assert_true(
-    cache_error(() => {
-      @moongraphcache.prepare("{ x ...F } fragment F on Query { y }")
-    })
+    cache_error(() => @moongraphcache.prepare("{ x ...Undefined }"))
     is InvalidOperation(_),
   )
 }

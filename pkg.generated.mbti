@@ -2,7 +2,9 @@
 package "GPT-7-Bel/moongraphcache"
 
 // Values
-pub fn prepare(String, variables? : Map[String, Json], operation_name? : String) -> Operation raise CacheError
+pub fn prepare(String, variables? : Map[String, Json], operation_name? : String, schema? : FragmentSchema) -> Operation raise CacheError
+
+pub fn prepare_fragment(String, String, schema? : FragmentSchema, variables? : Map[String, Json]) -> EntityFragment raise CacheError
 
 // Errors
 pub(all) suberror CacheError {
@@ -20,10 +22,22 @@ pub fn Cache::begin(Self, Operation) -> Request
 pub fn Cache::new(key_fields? : Map[String, String]) -> Self
 pub fn Cache::read(Self, Operation) -> ReadResult
 pub fn Cache::read_confirmed(Self, Operation) -> ReadResult
+pub fn Cache::read_fragment(Self, EntityFragment, type_name~ : String, id~ : String) -> ReadResult?
 pub fn Cache::restore(String) -> Self raise CacheError
 pub fn Cache::snapshot(Self) -> String
 pub fn Cache::watch(Self, Operation, (ReadResult) -> Unit) -> () -> Unit
 pub fn Cache::write(Self, Operation, Json) -> Unit raise CacheError
+
+pub struct EntityFragment {
+  // private fields
+}
+
+pub struct FragmentSchema {
+  // private fields
+}
+pub fn FragmentSchema::from_introspection(Json) -> Self raise CacheError
+pub fn FragmentSchema::introspection_query() -> String
+pub fn FragmentSchema::new(query_type? : String, mutation_type? : String?, possible_types? : Map[String, Array[String]]) -> Self
 
 pub struct Operation {
   // private fields

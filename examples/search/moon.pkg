@@ -1,0 +1,18 @@
+import {
+  "GPT-7-Bel/moongraphcache" @cache,
+  "moonbitlang/core/json",
+}
+
+options(
+  link: {
+    "js": {
+      "format": "cjs",
+      "exports": [
+        "schema_query",
+        "search_query",
+        "rename_query",
+        "update_search_results",
+      ],
+    },
+  },
+)

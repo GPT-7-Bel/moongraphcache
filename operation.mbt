@@ -2,14 +2,15 @@
 /// A parsed operation with its variables bound to cache field keys.
 pub struct Operation {
   priv root : String
-  priv selections : Array[Field]
+  priv root_type : String
+  priv selections : SelectionPlan
 }
 
 ///|
 priv struct Field {
   response_key : String
   storage_key : String
-  children : Array[Field]?
+  children : SelectionPlan?
 }
 
 ///|
@@ -26,6 +27,7 @@ pub fn prepare(
   document : String,
   variables~ : Map[String, Json] = Map([]),
   operation_name? : String,
+  schema? : FragmentSchema,
 ) -> Operation raise CacheError {
   let doc = @parser.parse(document) catch {
     err => raise InvalidOperation(err.to_string())
@@ -64,7 +66,25 @@ pub fn prepare(
       }
     }
   }
-  { root, selections: compile_fields(op.selections, bound), }
+  let types = schema.unwrap_or_else(() => FragmentSchema::new())
+  let compiler = FragmentCompiler::new(
+    doc.fragments(),
+    bound,
+    types.possible_types,
+  )
+  compiler.validate(op.selections, Map([]), Map([]))
+  {
+    root,
+    root_type: if root == "ROOT_QUERY" {
+      types.query_type
+    } else {
+      guard types.mutation_type is Some(name) else {
+        raise InvalidOperation("schema has no mutation root")
+      }
+      name
+    },
+    selections: compiler.compile(op.selections),
+  }
 }
 
 ///|
@@ -91,70 +111,6 @@ fn included(
     }
   }
   keep
-}
-
-///|
-fn compile_fields(
-  selections : Array[@ast.Selection],
-  vars : Map[String, Json],
-) -> Array[Field] raise CacheError {
-  let fields : Array[Field] = []
-  for selection in selections {
-    guard selection is Field(node) else {
-      raise InvalidOperation("fragment selections are unsupported")
-    }
-    if !included(node.directives, vars) {
-      continue
-    }
-    let args : Map[String, Json] = Map([])
-    for arg in node.arguments {
-      if argument_value(arg.value, vars) is Some(value) {
-        args[arg.name] = value
-      }
-    }
-    let key = if args.is_empty() {
-      node.name
-    } else {
-      node.name + canonical(Json::object(args))
-    }
-    let response_key = node.field_alias.unwrap_or(node.name)
-    let children = if node.selections.is_empty() {
-      None
-    } else {
-      Some(compile_fields(node.selections, vars))
-    }
-    merge_field(fields, { response_key, storage_key: key, children, })
-  }
-  fields
-}
-
-///|
-fn merge_field(
-  fields : Array[Field],
-  incoming : Field,
-) -> Unit raise CacheError {
-  for field in fields {
-    if field.response_key == incoming.response_key {
-      guard field.storage_key == incoming.storage_key else {
-        raise InvalidOperation(
-          "conflicting response key " + incoming.response_key,
-        )
-      }
-      match (field.children, incoming.children) {
-        (Some(a), Some(b)) =>
-          for child in b {
-            merge_field(a, child)
-          }
-        (None, None) => ()
-        _ =>
-          raise InvalidOperation(
-            "conflicting selections for " + incoming.response_key,
-          )
-      }
-      return
-    }
-  }
-  fields.push(incoming)
 }
 
 ///|
